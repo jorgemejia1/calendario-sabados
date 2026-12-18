@@ -11,12 +11,19 @@ const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 const DATA_FILE = path.join(DATA_DIR, 'calendar.json');
 
 // ─── Rotación base ────────────────────────────────────────────────────────────
-const BASE_ROTATION = [
-  { name: 'Joaquín Hurtado', color: '#D97706' },
-  { name: 'Laura Cadena',    color: '#5B5BD6' },
+const PEOPLE = {
+  juan:    { name: 'Juan Pablo',      color: '#34C759' },
+  joaquin: { name: 'Joaquín Hurtado', color: '#FF9500' },
+  laura:   { name: 'Laura Cadena',    color: '#007AFF' },
+};
+// Tramos de rotación (cada uno aplica desde su fecha, hasta que empieza el siguiente).
+// El primer sábado de cada tramo es la primera persona de su lista.
+const ROTATION_SEGMENTS = [
+  { from: '2026-08-08', order: [PEOPLE.joaquin, PEOPLE.laura] },
+  { from: '2026-12-19', order: [PEOPLE.juan, PEOPLE.joaquin, PEOPLE.laura] },
 ];
-// Primer sábado de la rotación
-const START_DATE = new Date('2026-08-08T12:00:00Z');
+// Personas actuales (leyenda y validación de cambios manuales)
+const BASE_ROTATION = ROTATION_SEGMENTS[ROTATION_SEGMENTS.length - 1].order;
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -51,10 +58,13 @@ function getSaturdays(startYear, endYear) {
 // Calcula la asignación base por rotación para una fecha dada
 function getBaseAssignment(date) {
   const msPerWeek = 7 * 24 * 60 * 60 * 1000;
-  const diff = date.getTime() - START_DATE.getTime();
-  const weekIndex = Math.round(diff / msPerWeek);
-  const idx = ((weekIndex % BASE_ROTATION.length) + BASE_ROTATION.length) % BASE_ROTATION.length;
-  return BASE_ROTATION[idx];
+  const key = date.toISOString().slice(0, 10);
+  let seg = ROTATION_SEGMENTS[0];
+  for (const s of ROTATION_SEGMENTS) if (s.from <= key) seg = s;
+  const start = new Date(seg.from + 'T12:00:00Z');
+  const weekIndex = Math.round((date.getTime() - start.getTime()) / msPerWeek);
+  const n = seg.order.length;
+  return seg.order[((weekIndex % n) + n) % n];
 }
 
 function dateKey(date) {
@@ -72,7 +82,7 @@ function buildCalendar(data) {
     const base = getBaseAssignment(sat);
     const override = data.overrides[key];
     const assigned = override
-      ? { ...BASE_ROTATION.find(p => p.name === override) || base, name: override }
+      ? { ...Object.values(PEOPLE).find(p => p.name === override) || base, name: override }
       : base;
     return {
       date: key,

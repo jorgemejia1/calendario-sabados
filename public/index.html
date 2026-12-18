@@ -9,16 +9,15 @@
 <body>
 
 <header class="header">
-  <div>
-    <div class="header h1" style="font-size:1rem;font-weight:700;">🏠 Home Office · Sábados</div>
-    <div class="header-sub">Rotación del equipo</div>
-  </div>
+  <div class="header-title">Home Office</div>
   <a href="/admin" class="admin-link">Admin</a>
 </header>
 
 <div class="container">
 
-  <!-- Tarjeta: próximo turno -->
+  <h1 class="page-title">Sábados</h1>
+  <p class="page-sub">Rotación de home office del equipo.</p>
+
   <div class="next-card" id="nextCard">
     <div class="label">Próximo turno</div>
     <div class="person" id="nextName">Cargando…</div>
@@ -28,10 +27,9 @@
     </div>
   </div>
 
-  <!-- Leyenda de colores -->
   <div class="legend" id="legend"></div>
 
-  <!-- Lista de sábados agrupada por mes -->
+  <button class="toggle-past hidden" id="togglePast">Mostrar sábados anteriores</button>
   <div id="calendarList"><div class="loading">Cargando calendario…</div></div>
 
 </div>
@@ -58,12 +56,10 @@ async function load() {
     const sat = new Date(nextEntry.date + 'T12:00:00Z');
     document.getElementById('nextName').textContent = nextEntry.name;
     document.getElementById('nextDate').textContent =
-      `Sáb ${sat.getUTCDate()} de ${MONTHS[sat.getUTCMonth()].toLowerCase()} ${sat.getUTCFullYear()}`;
+      `Sábado ${sat.getUTCDate()} de ${MONTHS[sat.getUTCMonth()].toLowerCase()} ${sat.getUTCFullYear()}`;
     const badge = document.getElementById('nextBadge');
     badge.textContent = daysUntil === 0 ? '¡Hoy!' : daysUntil === 1 ? 'Mañana' : `En ${daysUntil} días`;
-    badge.style.background = nextEntry.color + '22';
-    badge.style.color = nextEntry.color;
-    document.getElementById('nextCard').style.borderTopColor = nextEntry.color;
+    document.getElementById('nextCard').style.setProperty('--accent', nextEntry.color);
   }
 
   // ── Lista agrupada por mes ──
@@ -84,19 +80,31 @@ async function load() {
       const isNext = entry.date === nextEntry?.date;
       return `<div class="saturday-row ${isPast ? 'past' : ''} ${isNext ? 'next' : ''} ${entry.isOverride ? 'override-row' : ''}">
         <div class="sat-dot" style="background:${entry.color}"></div>
-        <div class="sat-date">
-          <span class="day-num">Sáb ${sat.getUTCDate()}</span>
-        </div>
-        <div class="sat-name" style="color:${entry.color}">${entry.name}</div>
+        <div class="sat-date"><span class="day-num">Sábado ${sat.getUTCDate()}</span></div>
+        <div class="sat-name">${entry.name}</div>
         ${isNext ? '<div class="next-badge" style="background:'+entry.color+'">Próximo</div>' : ''}
       </div>`;
     }).join('');
 
     return `<div class="month-group">
       <div class="month-title">${MONTHS[group.month]} ${group.year}</div>
-      ${rows}
+      <div class="month-card">${rows}</div>
     </div>`;
   }).join('');
+
+  // Meses totalmente pasados quedan ocultos; se pueden mostrar con el botón
+  list.querySelectorAll('.month-group').forEach(g => {
+    if (!g.querySelector('.saturday-row:not(.past)')) g.classList.add('past-month', 'hidden');
+  });
+  const toggle = document.getElementById('togglePast');
+  if (list.querySelector('.past-month')) {
+    toggle.classList.remove('hidden');
+    toggle.onclick = () => {
+      const show = toggle.textContent.startsWith('Mostrar');
+      list.querySelectorAll('.past-month').forEach(g => g.classList.toggle('hidden', !show));
+      toggle.textContent = show ? 'Ocultar sábados anteriores' : 'Mostrar sábados anteriores';
+    };
+  }
 }
 
 load();
