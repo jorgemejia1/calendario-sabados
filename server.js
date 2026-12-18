@@ -7,7 +7,8 @@ const path = require('path');
 const app = express();
 const PORT = process.env.PORT || 3000;
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'cambiar-esta-password';
-const DATA_FILE = path.join(__dirname, 'data', 'calendar.json');
+const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
+const DATA_FILE = path.join(DATA_DIR, 'calendar.json');
 
 // ─── Rotación base ────────────────────────────────────────────────────────────
 const BASE_ROTATION = [
@@ -181,8 +182,8 @@ app.get('/admin', (req, res) => {
 // ─── Inicio ───────────────────────────────────────────────────────────────────
 
 // Asegurar que existe el directorio de datos
-if (!fs.existsSync(path.join(__dirname, 'data'))) {
-  fs.mkdirSync(path.join(__dirname, 'data'));
+if (!fs.existsSync(DATA_DIR)) {
+  fs.mkdirSync(DATA_DIR, { recursive: true });
 }
 if (!fs.existsSync(DATA_FILE)) {
   saveData({ overrides: {} });
